@@ -1,27 +1,35 @@
 package com.devlog.auto_retro.devrecord.adapter.in.web.controller;
 
+import static org.hamcrest.Matchers.nullValue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.devlog.auto_retro.common.error.BusinessException;
 import com.devlog.auto_retro.devrecord.adapter.in.web.request.DevRecordCreateRequest;
+import com.devlog.auto_retro.devrecord.adapter.in.web.request.DevRecordUpdateRequest;
 import com.devlog.auto_retro.devrecord.application.dto.DevRecordDetail;
 import com.devlog.auto_retro.devrecord.application.dto.DevRecordSearchCondition;
 import com.devlog.auto_retro.devrecord.application.dto.DevRecordSummary;
 import com.devlog.auto_retro.devrecord.application.dto.DevRecordSummaryPage;
+import com.devlog.auto_retro.devrecord.application.dto.DevRecordUpdateCommand;
 import com.devlog.auto_retro.devrecord.application.service.DevRecordCreateService;
 import com.devlog.auto_retro.devrecord.application.service.DevRecordDetailService;
 import com.devlog.auto_retro.devrecord.application.service.DevRecordListService;
+import com.devlog.auto_retro.devrecord.application.service.DevRecordUpdateService;
 import com.devlog.auto_retro.devrecord.domain.DevRecordStatus;
 import com.devlog.auto_retro.devrecord.error.DevRecordErrorCode;
 import java.time.LocalDate;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -52,6 +60,9 @@ class DevRecordControllerTests {
 
     @MockitoBean
     DevRecordListService devRecordListService;
+
+    @MockitoBean
+    DevRecordUpdateService devRecordUpdateService;
 
     @Nested
     @DisplayName("개발 기록 생성")
@@ -313,6 +324,221 @@ class DevRecordControllerTests {
                 .andExpect(jsonPath("$.fieldErrors[0].field").value("page"));
 
             verifyNoInteractions(devRecordListService);
+        }
+    }
+
+    @Nested
+    @DisplayName("개발 기록 수정")
+    class UpdateDevRecord {
+
+        long recordId = 1L;
+        long userId = 1L;
+
+        @Test
+        @DisplayName("수정에 성공하면 경로의 recordId와 userId, 본문을 조합한 명령을 전달하고 200과 수정된 상세 정보를 반환한다")
+        void 개발_기록_수정에_성공한다() throws Exception {
+
+            // given
+            DevRecordUpdateRequest request = new DevRecordUpdateRequest(
+                "수정 제목",
+                "수정 작업 내용",
+                "수정 문제",
+                "수정 해결",
+                "수정 배운 점",
+                DevRecordStatus.DIFFICULT,
+                LocalDate.of(2026, 11, 1)
+            );
+            DevRecordUpdateCommand expectedCommand = new DevRecordUpdateCommand(
+                recordId,
+                userId,
+                "수정 제목",
+                "수정 작업 내용",
+                "수정 문제",
+                "수정 해결",
+                "수정 배운 점",
+                DevRecordStatus.DIFFICULT,
+                LocalDate.of(2026, 11, 1)
+            );
+            given(devRecordUpdateService.update(expectedCommand)).willReturn(new DevRecordDetail(
+                recordId,
+                userId,
+                "수정 제목",
+                "수정 작업 내용",
+                "수정 문제",
+                "수정 해결",
+                "수정 배운 점",
+                DevRecordStatus.DIFFICULT,
+                LocalDate.of(2026, 11, 1)
+            ));
+
+            // when & then
+            mockMvc.perform(put("/api/dev-records/{recordId}", recordId)
+                    .param("userId", String.valueOf(userId))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.recordId").value("1"))
+                .andExpect(jsonPath("$.data.title").value("수정 제목"))
+                .andExpect(jsonPath("$.data.workContent").value("수정 작업 내용"))
+                .andExpect(jsonPath("$.data.problemContent").value("수정 문제"))
+                .andExpect(jsonPath("$.data.solutionContent").value("수정 해결"))
+                .andExpect(jsonPath("$.data.learnedContent").value("수정 배운 점"))
+                .andExpect(jsonPath("$.data.status").value("DIFFICULT"))
+                .andExpect(jsonPath("$.data.recordDate").value("2026-11-01"));
+        }
+
+        @Test
+        @DisplayName("선택 입력 필드를 생략해도 null로 전달되어 수정에 성공한다")
+        void 선택_입력_필드를_생략해도_수정에_성공한다() throws Exception {
+
+            // given
+            Map<String, Object> body = validBody();
+            body.remove("problemContent");
+            body.remove("solutionContent");
+            body.remove("learnedContent");
+            DevRecordUpdateCommand expectedCommand = new DevRecordUpdateCommand(
+                recordId,
+                userId,
+                "수정 제목",
+                "수정 작업 내용",
+                null,
+                null,
+                null,
+                DevRecordStatus.NORMAL,
+                LocalDate.of(2026, 11, 1)
+            );
+            given(devRecordUpdateService.update(expectedCommand)).willReturn(new DevRecordDetail(
+                recordId,
+                userId,
+                "수정 제목",
+                "수정 작업 내용",
+                null,
+                null,
+                null,
+                DevRecordStatus.NORMAL,
+                LocalDate.of(2026, 11, 1)
+            ));
+
+            // when & then
+            mockMvc.perform(put("/api/dev-records/{recordId}", recordId)
+                    .param("userId", String.valueOf(userId))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(body)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.problemContent").value(nullValue()))
+                .andExpect(jsonPath("$.data.solutionContent").value(nullValue()))
+                .andExpect(jsonPath("$.data.learnedContent").value(nullValue()));
+        }
+
+        @Test
+        @DisplayName("존재하지 않거나 본인 소유가 아닌 기록을 수정하면 404와 RECORD-001 오류 응답을 반환한다")
+        void 존재하지_않는_기록을_수정하면_404를_반환한다() throws Exception {
+
+            // given
+            given(devRecordUpdateService.update(any()))
+                .willThrow(new BusinessException(DevRecordErrorCode.RECORD_NOT_FOUND));
+
+            // when & then
+            mockMvc.perform(put("/api/dev-records/{recordId}", recordId)
+                    .param("userId", String.valueOf(userId))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(validBody())))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.code").value("RECORD-001"))
+                .andExpect(jsonPath("$.message").value("개발 기록을 찾을 수 없습니다."));
+        }
+
+        @ParameterizedTest(name = "{0}={1}")
+        @CsvSource(value = {
+            "title, ''",
+            "title, '   '",
+            "title, NULL",
+            "workContent, ''",
+            "workContent, NULL",
+            "status, NULL",
+            "recordDate, NULL"
+        }, nullValues = "NULL")
+        @DisplayName("필수 입력값이 비어 있으면 서비스를 호출하지 않고 400과 해당 필드 오류를 반환한다")
+        void 필수_입력값이_비어있으면_400을_반환한다(String field, String value) throws Exception {
+
+            // given
+            Map<String, Object> body = validBody();
+            body.put(field, value);
+
+            // when & then
+            mockMvc.perform(put("/api/dev-records/{recordId}", recordId)
+                    .param("userId", String.valueOf(userId))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(body)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("COMMON-001"))
+                .andExpect(jsonPath("$.fieldErrors[0].field").value(field));
+
+            verifyNoInteractions(devRecordUpdateService);
+        }
+
+        @Test
+        @DisplayName("정의되지 않은 난도 값이면 서비스를 호출하지 않고 400을 반환한다")
+        void 정의되지_않은_난도이면_400을_반환한다() throws Exception {
+
+            // given
+            Map<String, Object> body = validBody();
+            body.put("status", "HARD");
+
+            // when & then
+            mockMvc.perform(put("/api/dev-records/{recordId}", recordId)
+                    .param("userId", String.valueOf(userId))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(body)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("COMMON-001"));
+
+            verifyNoInteractions(devRecordUpdateService);
+        }
+
+        @Test
+        @DisplayName("userId가 없으면 서비스를 호출하지 않고 400과 userId 필드 오류를 반환한다")
+        void userId가_없으면_400을_반환한다() throws Exception {
+
+            // when & then
+            mockMvc.perform(put("/api/dev-records/{recordId}", recordId)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(validBody())))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("COMMON-001"))
+                .andExpect(jsonPath("$.fieldErrors[0].field").value("userId"));
+
+            verifyNoInteractions(devRecordUpdateService);
+        }
+
+        @Test
+        @DisplayName("recordId가 숫자가 아니면 서비스를 호출하지 않고 400과 recordId 필드 오류를 반환한다")
+        void recordId가_숫자가_아니면_400을_반환한다() throws Exception {
+
+            // when & then
+            mockMvc.perform(put("/api/dev-records/{recordId}", "abc")
+                    .param("userId", String.valueOf(userId))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(validBody())))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("COMMON-001"))
+                .andExpect(jsonPath("$.fieldErrors[0].field").value("recordId"));
+
+            verifyNoInteractions(devRecordUpdateService);
+        }
+
+        private Map<String, Object> validBody() {
+            Map<String, Object> body = new LinkedHashMap<>();
+            body.put("title", "수정 제목");
+            body.put("workContent", "수정 작업 내용");
+            body.put("problemContent", "수정 문제");
+            body.put("solutionContent", "수정 해결");
+            body.put("learnedContent", "수정 배운 점");
+            body.put("status", "NORMAL");
+            body.put("recordDate", "2026-11-01");
+            return body;
         }
     }
 }

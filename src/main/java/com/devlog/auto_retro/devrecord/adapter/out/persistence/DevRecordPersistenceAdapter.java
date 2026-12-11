@@ -7,8 +7,10 @@ import com.devlog.auto_retro.devrecord.application.dto.DevRecordDetail;
 import com.devlog.auto_retro.devrecord.application.dto.DevRecordSearchCondition;
 import com.devlog.auto_retro.devrecord.application.dto.DevRecordSummary;
 import com.devlog.auto_retro.devrecord.application.dto.DevRecordSummaryPage;
+import com.devlog.auto_retro.devrecord.application.dto.DevRecordUpdateCommand;
 import com.devlog.auto_retro.devrecord.application.port.out.DevRecordLoadPort;
 import com.devlog.auto_retro.devrecord.application.port.out.DevRecordSavePort;
+import com.devlog.auto_retro.devrecord.application.port.out.DevRecordUpdatePort;
 import java.util.Locale;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -17,7 +19,8 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 @RequiredArgsConstructor
-public class DevRecordPersistenceAdapter implements DevRecordSavePort, DevRecordLoadPort {
+public class DevRecordPersistenceAdapter implements DevRecordSavePort, DevRecordLoadPort,
+    DevRecordUpdatePort {
 
     private final DevRecordJpaRepository devRecordJpaRepository;
 
@@ -37,22 +40,6 @@ public class DevRecordPersistenceAdapter implements DevRecordSavePort, DevRecord
         return devRecordJpaRepository
             .save(entity)
             .getId();
-    }
-
-    @Override
-    public Optional<DevRecordDetail> loadDetail(long recordId) {
-        return devRecordJpaRepository.findById(recordId)
-            .map(entity -> new DevRecordDetail(
-                entity.getId(),
-                entity.getUserId(),
-                entity.getTitle(),
-                entity.getWorkContent(),
-                entity.getProblemContent(),
-                entity.getSolutionContent(),
-                entity.getLearnedContent(),
-                entity.getStatus(),
-                entity.getRecordDate()
-            ));
     }
 
     @Override
@@ -94,5 +81,43 @@ public class DevRecordPersistenceAdapter implements DevRecordSavePort, DevRecord
             .replace("%", "\\%")
             .replace("_", "\\_");
         return "%" + escaped.toLowerCase(Locale.ROOT) + "%";
+    }
+
+    @Override
+    public Optional<DevRecordDetail> loadDetail(long recordId) {
+        return devRecordJpaRepository.findById(recordId)
+            .map(this::toDetail);
+    }
+
+    @Override
+    public DevRecordDetail update(DevRecordUpdateCommand command) {
+        var entity = devRecordJpaRepository.findById(command.recordId())
+            .orElseThrow();
+
+        entity.update(
+            command.title(),
+            command.workContent(),
+            command.problemContent(),
+            command.solutionContent(),
+            command.learnedContent(),
+            command.status(),
+            command.recordDate()
+        );
+
+        return toDetail(entity);
+    }
+
+    private DevRecordDetail toDetail(DevRecordJpaEntity entity) {
+        return new DevRecordDetail(
+            entity.getId(),
+            entity.getUserId(),
+            entity.getTitle(),
+            entity.getWorkContent(),
+            entity.getProblemContent(),
+            entity.getSolutionContent(),
+            entity.getLearnedContent(),
+            entity.getStatus(),
+            entity.getRecordDate()
+        );
     }
 }

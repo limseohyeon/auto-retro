@@ -37,13 +37,13 @@ public class DevRecordJpaEntity {
     @Column(nullable = false, columnDefinition = "TEXT")
     private String workContent;
 
-    @Column(nullable = false, columnDefinition = "TEXT")
+    @Column(columnDefinition = "TEXT")
     private String problemContent;
 
-    @Column(nullable = false, columnDefinition = "TEXT")
+    @Column(columnDefinition = "TEXT")
     private String solutionContent;
 
-    @Column(nullable = false, columnDefinition = "TEXT")
+    @Column(columnDefinition = "TEXT")
     private String learnedContent;
 
     @Enumerated(EnumType.STRING)
@@ -95,5 +95,23 @@ public class DevRecordJpaEntity {
             userId, title, workContent, problemContent,
             solutionContent, learnedContent, status, recordDate
         );
+    }
+
+    public void update(
+        String title,
+        String workContent,
+        String problemContent,
+        String solutionContent,
+        String learnedContent,
+        DevRecordStatus status,
+        LocalDate recordDate
+    ) {
+        this.title = title;
+        this.workContent = workContent;
+        this.problemContent = problemContent;
+        this.solutionContent = solutionContent;
+        this.learnedContent = learnedContent;
+        this.status = status;
+        this.recordDate = recordDate;
     }
 }
