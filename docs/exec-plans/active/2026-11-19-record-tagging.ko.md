@@ -99,6 +99,9 @@ npm --prefix frontend run build
 
 ## 진행 기록
 
+- 2026-12-14: 사용자 승인 범위에서 기록별 태그 연결 저장을 구현했다. 조율 서비스가 전달한 기록 ID로 [태그 저장 어댑터](../../../src/main/java/com/devlog/auto_retro/devrecord/adapter/out/persistence/TagPersistenceAdapter.java)가 대상 기록을 잠근다. 이름의 대소문자를 무시하고 카테고리가 같은 태그를 우선 재사용한 뒤, 해당 기록의 `record_tags` 연결만 같은 트랜잭션에서 교체한다. 연결 스키마는 V1을 사용한다. 여러 기록이 동시에 같은 이름의 새 태그를 만들 때의 전역 중복 방지는 별도 유일 키 작업으로 남아 있다.
+- 공개 [태그 결과](../../../src/main/java/com/devlog/auto_retro/aigeneration/application/port/in/CreatedTag.java)의 카테고리는 문자열 코드를 전달한다. 생성 모듈의 `TagCategory`로 저장 어댑터가 접근하면 모듈 경계 검증이 실패하므로 검증용 enum은 생성 모듈 내부에서 사용한다.
+- [PostgreSQL 통합 테스트](../../../src/test/java/com/devlog/auto_retro/devrecord/adapter/out/persistence/TagPersistenceAdapterTests.java) 세 건으로 연결의 최초 저장, 태그 재사용과 기록별 교체, 삽입 실패 시 롤백을 확인했다. 모듈 구조 검사와 `.\gradlew.bat verifyAll --no-daemon`이 통과했다. 이 단계의 진입점은 태그 저장 포트이며, 실제 Gemini 호출과 생성·재생성 HTTP 연동, 오류 응답 계약은 후속 작업이다.
 - 2026-11-20: 사용자 요청으로 동시성 상세 학습은 보류한다. 재생성 중복 요청 방지 예시인 `ConcurrentHashMap.newKeySet()`의 원자적 `add()`와 `finally`에서의 `remove()`는 아직 이해·학습 완료로 간주하지 않는다. 추후 이 부분을 구현하거나 리뷰할 때 공유 상태, 동시 요청의 실행 순서, 확인과 등록의 원자성, 잠금 해제를 예제로 학습한다. 현재는 해당 설명을 넘어가되 중복 실행 방지 요구사항은 유지한다.
 - 2026-11-19: 요구사항과 서비스 책임·트랜잭션 경계를 학습 방식으로 논의. 사용자가 설계 판단을 주도하고 에이전트는 튜터·리뷰어 역할 유지. 구현 단계 전 승인 필요.
 - 다음 시작점: Issue #11에서 범위·완료 조건을 먼저 확인한 뒤 이 문서의 세부 권장안을 최종 검토한다. 사용자 설계 승인 후 학습 방식으로 구현에 진입한다. 동시성 상세 학습은 보류 상태다.

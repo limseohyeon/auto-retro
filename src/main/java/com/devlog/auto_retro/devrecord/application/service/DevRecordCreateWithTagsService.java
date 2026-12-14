@@ -14,9 +14,8 @@ public class DevRecordCreateWithTagsService {
     private final DevRecordCreateService devRecordCreateService;
     private final TagCreateService tagCreateService;
 
-    public DevRecordCreateWithTagsResult create(DevRecordCreateCommand command){
-
-        devRecordCreateService.create(command);
+    public DevRecordCreateWithTagsResult create(DevRecordCreateCommand command) {
+        long recordId = devRecordCreateService.create(command);
 
         TagCreateCommand tagCreateCommand = new TagCreateCommand(
             command.title(),
@@ -26,10 +25,7 @@ public class DevRecordCreateWithTagsService {
             command.learnedContent()
         );
 
-        try{
-            tagCreateService.create(tagCreateCommand);
-        }catch (Exception e){
-
-        }
+        tagCreateService.create(recordId, tagCreateCommand);
+        return new DevRecordCreateWithTagsResult(recordId, true);
     }
 }

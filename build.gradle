@@ -66,6 +66,9 @@ dependencies {
 
 	// Test runtime
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+
+    //ai
+    implementation 'com.google.genai:google-genai:2.9.0'
 }
 
 dependencyManagement {

@@ -13,9 +13,10 @@ spring:
     hibernate:
       ddl-auto: validate
 
-#  ai:
-#    openai:
-#      api-key: ${OPENAI_API_KEY}
+  ai:
+    gemini:
+      api-key: ${GOOGLE_API_KEY}
+      model: 'gemini-4-hydrogen'
 
 management:
   endpoint:
