@@ -7,6 +7,7 @@ import com.devlog.auto_retro.devrecord.application.dto.DevRecordDetail;
 import com.devlog.auto_retro.devrecord.application.dto.DevRecordSearchCondition;
 import com.devlog.auto_retro.devrecord.application.dto.DevRecordSummary;
 import com.devlog.auto_retro.devrecord.application.dto.DevRecordSummaryPage;
+import com.devlog.auto_retro.devrecord.application.port.out.DevRecordDeletePort;
 import com.devlog.auto_retro.devrecord.application.port.out.DevRecordLoadPort;
 import com.devlog.auto_retro.devrecord.application.port.out.DevRecordSavePort;
 import java.util.Locale;
@@ -17,7 +18,8 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 @RequiredArgsConstructor
-public class DevRecordPersistenceAdapter implements DevRecordSavePort, DevRecordLoadPort {
+public class DevRecordPersistenceAdapter implements DevRecordSavePort, DevRecordLoadPort,
+    DevRecordDeletePort {
 
     private final DevRecordJpaRepository devRecordJpaRepository;
 
@@ -83,6 +85,11 @@ public class DevRecordPersistenceAdapter implements DevRecordSavePort, DevRecord
             page.getTotalElements(),
             page.getTotalPages()
         );
+    }
+
+    @Override
+    public void delete(long recordId) {
+        devRecordJpaRepository.deleteById(recordId);
     }
 
     private String toKeywordPattern(String keyword) {
