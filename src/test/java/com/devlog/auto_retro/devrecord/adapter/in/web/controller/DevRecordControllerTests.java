@@ -1,8 +1,10 @@
 package com.devlog.auto_retro.devrecord.adapter.in.web.controller;
 
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -16,6 +18,7 @@ import com.devlog.auto_retro.devrecord.application.dto.DevRecordSearchCondition;
 import com.devlog.auto_retro.devrecord.application.dto.DevRecordSummary;
 import com.devlog.auto_retro.devrecord.application.dto.DevRecordSummaryPage;
 import com.devlog.auto_retro.devrecord.application.service.DevRecordCreateService;
+import com.devlog.auto_retro.devrecord.application.service.DevRecordDeleteService;
 import com.devlog.auto_retro.devrecord.application.service.DevRecordDetailService;
 import com.devlog.auto_retro.devrecord.application.service.DevRecordListService;
 import com.devlog.auto_retro.devrecord.domain.DevRecordStatus;
@@ -53,16 +56,22 @@ class DevRecordControllerTests {
     @MockitoBean
     DevRecordListService devRecordListService;
 
+    @MockitoBean
+    DevRecordDeleteService devRecordDeleteService;
+
+    public long userId = 1L;
+    public long recordId = 1L;
+
     @Nested
     @DisplayName("개발 기록 생성")
-    class CreateDevRecord{
+    class CreateDevRecord {
 
         @Test
         void 개발_기록_생성한다() throws Exception {
 
             // given
             DevRecordCreateRequest request = new DevRecordCreateRequest(
-                1l,
+                userId,
                 "테스트용 제목",
                 "작업 내용",
                 "작업 중 문제 기록",
@@ -71,7 +80,7 @@ class DevRecordControllerTests {
                 DevRecordStatus.EASY,
                 LocalDate.of(2026, 9, 24)
             );
-            given(devRecordCreateService.create(request.toCommand())).willReturn(1l);
+            given(devRecordCreateService.create(request.toCommand())).willReturn(recordId);
 
             // when & then
             mockMvc.perform(post("/api/dev-records")
@@ -79,15 +88,15 @@ class DevRecordControllerTests {
                     .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
                 .andExpect(header().string("Location", "http://localhost/api/dev-records/1"))
-                .andExpect(jsonPath("$.data.recordId").value("1"));
+                .andExpect(jsonPath("$.data.recordId").value(String.valueOf(recordId)));
         }
 
         @Test
-        void 제목이_비어있으면_개발_기록_생성에_실패한다() throws Exception{
+        void 제목이_비어있으면_개발_기록_생성에_실패한다() throws Exception {
 
             // given
             DevRecordCreateRequest request = new DevRecordCreateRequest(
-                1l,
+                userId,
                 "",
                 "작업 내용",
                 "작업 중 문제 기록",
@@ -108,13 +117,10 @@ class DevRecordControllerTests {
 
     @Nested
     @DisplayName("개발 기록 상세 조회")
-    class GetDetailDevRecord{
-
-        long recordId = 1L;
-        long userId = 1L;
+    class GetDetailDevRecord {
 
         @Test
-        void 개발_기록_상세조회에_성공한다() throws Exception{
+        void 개발_기록_상세조회에_성공한다() throws Exception {
 
             //given
             DevRecordDetail devRecordDetail = new DevRecordDetail(
@@ -132,13 +138,13 @@ class DevRecordControllerTests {
 
             //when & then
             mockMvc.perform(get("/api/dev-records/{recordId}", recordId)
-                .param("userId", String.valueOf(userId)))
+                    .param("userId", String.valueOf(userId)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.title").value("테스트용 제목"));
         }
 
         @Test
-        void 존재하지_않는_기록의_상세_조회시_404를_반환한다() throws Exception{
+        void 존재하지_않는_기록의_상세_조회시_404를_반환한다() throws Exception {
 
             // given
             given(devRecordDetailService.getDetail(recordId, userId))
@@ -153,7 +159,7 @@ class DevRecordControllerTests {
         }
 
         @Test
-        void userId가_없으면_상세_조회시_400을_반환한다() throws Exception{
+        void userId가_없으면_상세_조회시_400을_반환한다() throws Exception {
 
             //when & then
             mockMvc.perform(get("/api/dev-records/{recordId}", recordId))
@@ -167,18 +173,16 @@ class DevRecordControllerTests {
 
     @Nested
     @DisplayName("개발 기록 목록 조회")
-    class GetDevRecords{
-
-        long userId = 1L;
+    class GetDevRecords {
 
         @Test
-        void 개발_기록_목록_조회에_성공한다() throws Exception{
+        void 개발_기록_목록_조회에_성공한다() throws Exception {
 
             // given
             DevRecordSearchCondition condition =
                 new DevRecordSearchCondition(userId, "JPA", DevRecordStatus.NORMAL, 1);
             DevRecordSummary summary = new DevRecordSummary(
-                15L,
+                recordId,
                 "JPA 공부",
                 DevRecordStatus.NORMAL,
                 "작업 내용",
@@ -195,7 +199,7 @@ class DevRecordControllerTests {
                     .param("difficulty", "NORMAL"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.data.content[0].recordId").value("15"))
+                .andExpect(jsonPath("$.data.content[0].recordId").value(String.valueOf(recordId)))
                 .andExpect(jsonPath("$.data.content[0].title").value("JPA 공부"))
                 .andExpect(jsonPath("$.data.content[0].difficulty").value("NORMAL"))
                 .andExpect(jsonPath("$.data.content[0].workPreview").value("작업 내용"))
@@ -208,10 +212,11 @@ class DevRecordControllerTests {
         }
 
         @Test
-        void page를_생략하면_0페이지를_조회한다() throws Exception{
+        void page를_생략하면_0페이지를_조회한다() throws Exception {
 
             // given
-            DevRecordSearchCondition condition = new DevRecordSearchCondition(userId, null, null, 0);
+            DevRecordSearchCondition condition = new DevRecordSearchCondition(userId, null, null,
+                0);
             given(devRecordListService.getList(condition))
                 .willReturn(new DevRecordSummaryPage(List.of(), 0, 0L, 0));
 
@@ -225,7 +230,7 @@ class DevRecordControllerTests {
         }
 
         @Test
-        void 조회_결과가_없으면_200과_빈_목록을_반환한다() throws Exception{
+        void 조회_결과가_없으면_200과_빈_목록을_반환한다() throws Exception {
 
             // given
             given(devRecordListService.getList(new DevRecordSearchCondition(userId, null, null, 0)))
@@ -242,7 +247,7 @@ class DevRecordControllerTests {
         }
 
         @Test
-        void userId가_없으면_400을_반환한다() throws Exception{
+        void userId가_없으면_400을_반환한다() throws Exception {
 
             // when & then
             mockMvc.perform(get("/api/dev-records"))
@@ -260,7 +265,7 @@ class DevRecordControllerTests {
             "page, abc",
             "difficulty, HARD"
         })
-        void 잘못된_요청값이면_400을_반환한다(String name, String value) throws Exception{
+        void 잘못된_요청값이면_400을_반환한다(String name, String value) throws Exception {
 
             // given
             var request = get("/api/dev-records").param(name, value);
@@ -279,11 +284,12 @@ class DevRecordControllerTests {
         }
 
         @Test
-        void page가_상한값이면_데이터가_없어도_200과_빈_목록을_반환한다() throws Exception{
+        void page가_상한값이면_데이터가_없어도_200과_빈_목록을_반환한다() throws Exception {
 
             // given
             int maxPage = DevRecordSearchCondition.MAX_PAGE;
-            DevRecordSearchCondition condition = new DevRecordSearchCondition(userId, null, null, maxPage);
+            DevRecordSearchCondition condition = new DevRecordSearchCondition(userId, null, null,
+                maxPage);
             given(devRecordListService.getList(condition))
                 .willReturn(new DevRecordSummaryPage(List.of(), maxPage, 1L, 1));
 
@@ -301,7 +307,7 @@ class DevRecordControllerTests {
         }
 
         @Test
-        void page가_상한값을_넘으면_400을_반환한다() throws Exception{
+        void page가_상한값을_넘으면_400을_반환한다() throws Exception {
 
             // when & then
             mockMvc.perform(get("/api/dev-records")
@@ -315,4 +321,57 @@ class DevRecordControllerTests {
             verifyNoInteractions(devRecordListService);
         }
     }
+
+    @Nested
+    @DisplayName("개발 기록 삭제")
+    class DeleteDevRecord {
+
+        @Test
+        void 삭제_성공시_204_NoContent를_반환한다() throws Exception {
+            //when &then
+            mockMvc.perform(delete("/api/dev-records/{recordId}", recordId)
+                    .param("userId", String.valueOf(userId)))
+                .andExpect(status().isNoContent());
+            verify(devRecordDeleteService).delete(recordId, userId);
+        }
+
+        @Test
+        void 존재하지_않는_개발기록_삭제_요청하는_경우_404를_반환한다() throws Exception {
+            //given
+            willThrow(
+                new BusinessException(DevRecordErrorCode.RECORD_NOT_FOUND)
+            ).given(devRecordDeleteService).delete(2L, userId);
+
+            //when & then
+            mockMvc.perform(delete("/api/dev-records/{recordId}", 2L)
+                    .param("userId", String.valueOf(userId)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("RECORD-001"))
+                .andExpect(jsonPath("$.message").value("개발 기록을 찾을 수 없습니다."));
+        }
+
+        @Test
+        void userId가_누락되면_400을_반환한다() throws Exception {
+            // when & then
+            mockMvc.perform(delete("/api/dev-records/{recordId}", recordId))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("COMMON-001"))
+                .andExpect(jsonPath("$.fieldErrors[0].field").value("userId"));
+
+            verifyNoInteractions(devRecordDeleteService);
+        }
+
+        @Test
+        void recordId가_숫자가_아니면_400을_반환한다() throws Exception {
+            //when & then
+            mockMvc.perform(delete("/api/dev-records/{recordId}", "abc")
+                    .param("userId", String.valueOf(userId)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("COMMON-001"))
+                .andExpect(jsonPath("$.fieldErrors[0].field").value("recordId"));
+
+            verifyNoInteractions(devRecordDeleteService);
+        }
+    }
 }
+
