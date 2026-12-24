@@ -7,6 +7,7 @@ import com.devlog.auto_retro.devrecord.adapter.in.web.response.DevRecordDetailRe
 import com.devlog.auto_retro.devrecord.adapter.in.web.response.DevRecordListResponse;
 import com.devlog.auto_retro.devrecord.application.dto.DevRecordSearchCondition;
 import com.devlog.auto_retro.devrecord.application.service.DevRecordCreateService;
+import com.devlog.auto_retro.devrecord.application.service.DevRecordDeleteService;
 import com.devlog.auto_retro.devrecord.application.service.DevRecordDetailService;
 import com.devlog.auto_retro.devrecord.application.service.DevRecordListService;
 import com.devlog.auto_retro.devrecord.domain.DevRecordStatus;
@@ -16,6 +17,7 @@ import jakarta.validation.constraints.Min;
 import java.net.URI;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -33,6 +35,7 @@ public class DevRecordController {
     private final DevRecordCreateService devRecordCreateService;
     private final DevRecordDetailService devRecordDetailService;
     private final DevRecordListService devRecordListService;
+    private final DevRecordDeleteService devRecordDeleteService;
 
     @PostMapping
     public ResponseEntity<ApiResponse<DevRecordCreateResponse>> createDevRecord(
@@ -73,5 +76,15 @@ public class DevRecordController {
         var detail = devRecordDetailService.getDetail(recordId, userId);
 
         return ApiResponse.success(DevRecordDetailResponse.from(detail));
+    }
+
+    @DeleteMapping("/{recordId}")
+    public ResponseEntity<Void> deleteDevRecord(
+        @PathVariable("recordId") long recordId,
+        @RequestParam("userId") long userId
+    ) {
+        devRecordDeleteService.delete(recordId, userId);
+
+        return ResponseEntity.noContent().build();
     }
 }
